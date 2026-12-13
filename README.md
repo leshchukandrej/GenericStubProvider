@@ -14,6 +14,8 @@ Use method `getNumberOfCalls(StubCondition stubCondition)` to get the number of 
 
 Use method `thenReturn(Object returnValue)` to set object that should be returned on stubbed method.
 
+Use method `thenThrow(Exception exceptionToThrow)` to set exception instance that should be thrown on stubbed method. The method accepts the exception instance itself, so you can pass any custom exception: `.thenThrow(new MyStubException('Something went wrong'))`.
+
 
 Example of using GenericStubProvider:
 
@@ -30,6 +32,13 @@ Example of using GenericStubProvider:
             .setInputTypes(new List<Type>{String.class})
         )
         .thenReturn(null);
+
+    GenericStubProvider throwProvider = new GenericStubProvider()
+        .when(new GenericStubProvider.StubCondition()
+            .setMethod('stringMethod')
+            .setInputTypes(new List<Type>{String.class})
+        )
+        .thenThrow(new MyStubException('Something went wrong'));
 
     ClassToBeStubbed someClass = (ClassToBeStubbed) stubProvider.mock(ClassToBeStubbed.class);
 ```

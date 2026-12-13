@@ -513,4 +513,190 @@ public with sharing class GenericStubProviderTest {
         System.assertNotEquals(expectedReturnValue, actualReturnValue);
         System.assertEquals(expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
     }
+
+
+    private class TestStubException extends Exception {}
+
+    @IsTest static void testThenThrowByMethodNameAndInputTypes() {
+
+        TestStubException exceptionToThrow = new TestStubException('Stubbed exception');
+
+        GenericStubProvider.StubCondition stubCondition = new GenericStubProvider.StubCondition()
+            .setMethod('stringMethod')
+            .setInputTypes(new List<Type>{String.class});
+
+        GenericStubProvider stubProvider = new GenericStubProvider()
+            .when(stubCondition)
+            .thenThrow(exceptionToThrow);
+
+        GenericStubProviderClassToStub stubbedClass = (GenericStubProviderClassToStub) stubProvider.mock(GenericStubProviderClassToStub.class);
+
+        Integer expectedNumberOfCalls = 0;
+
+        TestStubException actualException;
+
+        try {
+            stubbedClass.stringMethod('');
+            System.assert(false, 'Expected exception was not thrown');
+        } catch (TestStubException e) {
+            actualException = e;
+        }
+
+        System.assertEquals('Stubbed exception', actualException.getMessage());
+        System.assertEquals(++expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+
+        try {
+            stubbedClass.stringMethod('another value');
+            System.assert(false, 'Expected exception was not thrown');
+        } catch (TestStubException e) {
+            actualException = e;
+        }
+
+        System.assertEquals('Stubbed exception', actualException.getMessage());
+        System.assertEquals(++expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+
+        //a method that does not match the stub condition must not throw
+        String actualReturnValue = stubbedClass.stringMethod(0);
+        System.assertEquals(null, actualReturnValue);
+        System.assertEquals(expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+    }
+
+    @IsTest static void testThenThrowByMethodNameAndInputValues() {
+
+        TestStubException exceptionToThrow = new TestStubException('Stubbed exception');
+
+        GenericStubProvider.StubCondition stubCondition = new GenericStubProvider.StubCondition()
+            .setMethod('stringMethod')
+            .setInputValues(new List<Object>{'Expected'});
+
+        GenericStubProvider stubProvider = new GenericStubProvider()
+            .when(stubCondition)
+            .thenThrow(exceptionToThrow);
+
+        GenericStubProviderClassToStub stubbedClass = (GenericStubProviderClassToStub) stubProvider.mock(GenericStubProviderClassToStub.class);
+
+        Integer expectedNumberOfCalls = 0;
+
+        TestStubException actualException;
+
+        try {
+            stubbedClass.stringMethod('Expected');
+            System.assert(false, 'Expected exception was not thrown');
+        } catch (TestStubException e) {
+            actualException = e;
+        }
+
+        System.assertEquals('Stubbed exception', actualException.getMessage());
+        System.assertEquals(++expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+
+        //a different input value must not throw
+        String actualReturnValue = stubbedClass.stringMethod('Not expected');
+        System.assertEquals(null, actualReturnValue);
+        System.assertEquals(expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+
+        stubbedClass.stringMethod();
+        System.assertEquals(expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+    }
+
+    @IsTest static void testThenThrowByInputTypes() {
+
+        TestStubException exceptionToThrow = new TestStubException('Stubbed exception');
+
+        GenericStubProvider.StubCondition stubCondition = new GenericStubProvider.StubCondition()
+            .setInputTypes(new List<Type>{Integer.class});
+
+        GenericStubProvider stubProvider = new GenericStubProvider()
+            .when(stubCondition)
+            .thenThrow(exceptionToThrow);
+
+        GenericStubProviderClassToStub stubbedClass = (GenericStubProviderClassToStub) stubProvider.mock(GenericStubProviderClassToStub.class);
+
+        Integer expectedNumberOfCalls = 0;
+
+        TestStubException actualException;
+
+        try {
+            stubbedClass.stringMethod(0);
+            System.assert(false, 'Expected exception was not thrown');
+        } catch (TestStubException e) {
+            actualException = e;
+        }
+
+        System.assertEquals('Stubbed exception', actualException.getMessage());
+        System.assertEquals(++expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+
+        try {
+            stubbedClass.voidMethod(0);
+            System.assert(false, 'Expected exception was not thrown');
+        } catch (TestStubException e) {
+            actualException = e;
+        }
+
+        System.assertEquals('Stubbed exception', actualException.getMessage());
+        System.assertEquals(++expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+
+        //a method with other input types must not throw
+        String actualReturnValue = stubbedClass.stringMethod('');
+        System.assertEquals(null, actualReturnValue);
+        System.assertEquals(expectedNumberOfCalls, stubProvider.getNumberOfCalls(stubCondition));
+    }
+
+    @IsTest static void testThenThrowMixedWithThenReturn() {
+
+        TestStubException exceptionToThrow = new TestStubException('Stubbed exception');
+        String expectedReturnValue = 'Stubbed';
+
+        GenericStubProvider.StubCondition throwCondition = new GenericStubProvider.StubCondition()
+            .setMethod('stringMethod')
+            .setInputTypes(new List<Type>{Integer.class});
+
+        GenericStubProvider.StubCondition returnCondition = new GenericStubProvider.StubCondition()
+            .setMethod('stringMethod')
+            .setInputTypes(new List<Type>{String.class});
+
+        GenericStubProvider stubProvider = new GenericStubProvider()
+            .when(throwCondition)
+            .thenThrow(exceptionToThrow)
+            .when(returnCondition)
+            .thenReturn(expectedReturnValue);
+
+        GenericStubProviderClassToStub stubbedClass = (GenericStubProviderClassToStub) stubProvider.mock(GenericStubProviderClassToStub.class);
+
+        Integer expectedNumberOfCalls = 0;
+
+        TestStubException actualException;
+
+        try {
+            stubbedClass.stringMethod(0);
+            System.assert(false, 'Expected exception was not thrown');
+        } catch (TestStubException e) {
+            actualException = e;
+        }
+
+        System.assertEquals('Stubbed exception', actualException.getMessage());
+        System.assertEquals(++expectedNumberOfCalls, stubProvider.getNumberOfCalls(throwCondition));
+
+        String actualReturnValue = stubbedClass.stringMethod('');
+        System.assertEquals(expectedReturnValue, actualReturnValue);
+        System.assertEquals(1, stubProvider.getNumberOfCalls(returnCondition));
+    }
+
+    @IsTest static void testThenThrowNullException() {
+
+        GenericStubProvider.StubCondition stubCondition = new GenericStubProvider.StubCondition()
+            .setMethod('stringMethod');
+
+        GenericStubProvider stubProvider = new GenericStubProvider();
+
+        Boolean exceptionThrown = false;
+
+        try {
+            stubProvider.when(stubCondition).thenThrow(null);
+        } catch (Exception e) {
+            exceptionThrown = true;
+            System.assert(e.getMessage().contains('Exception to throw'));
+        }
+
+        System.assert(exceptionThrown, 'Expected GenericStubProviderException was not thrown');
+    }
 }

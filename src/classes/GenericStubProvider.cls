@@ -9,6 +9,7 @@ public with sharing class GenericStubProvider implements StubProvider{
     private static final String RETURN_TYPE_EMPTY_MESSAGE = 'Return type' + IS_NOT_SET;
     private static final String INPUT_TYPES_EMPTY_MESSAGE = 'Input types' + ARE_NOT_SET;
     private static final String INPUT_VALUES_EMPTY_MESSAGE = 'Input values' + ARE_NOT_SET;
+    private static final String EXCEPTION_TO_THROW_EMPTY_MESSAGE = 'Exception to throw' + IS_NOT_SET;
 
     private static final String STUB_BUILDER_WRONG_SETTINGS_MESSAGE = 'Wrong Stub Builder Settings';
     private static final String STUB_BUILDER_NOT_SELECTIVE_MESSAGE = 'Stub Builder Settings Not Selective';
@@ -64,6 +65,7 @@ public with sharing class GenericStubProvider implements StubProvider{
 
     Set<AbstractStub> stubs = new Set<AbstractStub>();
     Map<String, Object> returnValueByKey = new Map<String, Object>();
+    Map<String, Exception> exceptionByKey = new Map<String, Exception>();
     Map<String, Integer> numberOfCallsByKey = new Map<String, Integer>();
 
 
@@ -85,7 +87,7 @@ public with sharing class GenericStubProvider implements StubProvider{
     public Integer getNumberOfCalls(StubCondition stubCondition) {
         for (AbstractStub stub: this.stubs) {
             String key = stub.generateKey(stubCondition);
-            if (this.returnValueByKey.containsKey(key)) return this.getNumberOfCalls(key);
+            if (this.returnValueByKey.containsKey(key) || this.exceptionByKey.containsKey(key)) return this.getNumberOfCalls(key);
         }
         return -1;
     }
@@ -108,13 +110,20 @@ public with sharing class GenericStubProvider implements StubProvider{
             System.debug('\n\n');
         }
 
-        return this.getReturnValue(
-            new StubCondition()
-                .setMethod(stubbedMethodName)
-                .setReturnType(returnType)
-                .setInputTypes(paramTypes)
-                .setInputValues(args)
-        );
+        StubCondition stubCondition = new StubCondition()
+            .setMethod(stubbedMethodName)
+            .setReturnType(returnType)
+            .setInputTypes(paramTypes)
+            .setInputValues(args);
+
+        for (AbstractStub stub: this.stubs) {
+            String key = stub.generateKey(stubCondition);
+            if (this.exceptionByKey.containsKey(key)) {
+                return this.throwExceptionAndLogCall(key, stubCondition);
+            }
+        }
+
+        return this.getReturnValue(stubCondition);
     }
 
     private Object getReturnValue(StubCondition stubCondition) {
@@ -125,14 +134,27 @@ public with sharing class GenericStubProvider implements StubProvider{
         return null;
     }
 
+    private Object throwExceptionAndLogCall(String key, StubCondition stubCondition) {
+        if (this.isLogsEnabled) System.debug( 'Throwing exception for key: ' + key );
+
+        this.logCall(key);
+
+        Exception exceptionToThrow = this.exceptionByKey.get(key);
+        throw exceptionToThrow;
+    }
+
     private Object returnValueAndLogCall(String key) {
         if (this.isLogsEnabled) System.debug( 'Handled method key: ' + key );
 
+        this.logCall(key);
+
+        return this.returnValueByKey.get(key);
+    }
+
+    private void logCall(String key) {
         Integer numberOfCalls = this.getNumberOfCalls(key);
 
         this.numberOfCallsByKey.put(key, ++numberOfCalls);
-
-        return this.returnValueByKey.get(key);
     }
 
     private Integer getNumberOfCalls(String key) {
@@ -152,6 +174,19 @@ public with sharing class GenericStubProvider implements StubProvider{
         if (this.isLogsEnabled) System.debug( 'Stubbed method key: ' + key );
 
         this.returnValueByKey.put(key, returnValue);
+
+        return this;
+    }
+
+    private GenericStubProvider addStub(StubCondition stubCondition, Exception exceptionToThrow) {
+        AbstractStub stub = this.stubBuilder.buildStub(stubCondition);
+        this.stubs.add(stub);
+
+        String key = stub.generateKey(stubCondition);
+
+        if (this.isLogsEnabled) System.debug( 'Stubbed method key with exception: ' + key );
+
+        this.exceptionByKey.put(key, exceptionToThrow);
 
         return this;
     }
@@ -306,6 +341,11 @@ public with sharing class GenericStubProvider implements StubProvider{
 
         public GenericStubProvider thenReturn(Object returnValue) {
             return this.stubProvider.addStub(this.stubCondition, returnValue);
+        }
+
+        public GenericStubProvider thenThrow(Exception exceptionToThrow) {
+            if (exceptionToThrow == null) throw new GenericStubProviderException(EXCEPTION_TO_THROW_EMPTY_MESSAGE);
+            return this.stubProvider.addStub(this.stubCondition, exceptionToThrow);
         }
     }
 
