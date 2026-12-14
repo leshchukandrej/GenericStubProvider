@@ -694,7 +694,7 @@ public with sharing class GenericStubProviderTest {
             stubProvider.when(stubCondition).thenThrow(null);
         } catch (Exception e) {
             exceptionThrown = true;
-            System.assert(e.getMessage().contains('Exception to throw'));
+            System.assert(e.getMessage().contains('Exception'));
         }
 
         System.assert(exceptionThrown, 'Expected GenericStubProviderException was not thrown');

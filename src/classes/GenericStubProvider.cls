@@ -9,7 +9,7 @@ public with sharing class GenericStubProvider implements StubProvider{
     private static final String RETURN_TYPE_EMPTY_MESSAGE = 'Return type' + IS_NOT_SET;
     private static final String INPUT_TYPES_EMPTY_MESSAGE = 'Input types' + ARE_NOT_SET;
     private static final String INPUT_VALUES_EMPTY_MESSAGE = 'Input values' + ARE_NOT_SET;
-    private static final String EXCEPTION_TO_THROW_EMPTY_MESSAGE = 'Exception to throw' + IS_NOT_SET;
+    private static final String EXCEPTION_NULL_ERROR_MESSAGE = 'Exception' + IS_NOT_SET;
 
     private static final String STUB_BUILDER_WRONG_SETTINGS_MESSAGE = 'Wrong Stub Builder Settings';
     private static final String STUB_BUILDER_NOT_SELECTIVE_MESSAGE = 'Stub Builder Settings Not Selective';
@@ -344,7 +344,7 @@ public with sharing class GenericStubProvider implements StubProvider{
         }
 
         public GenericStubProvider thenThrow(Exception exceptionToThrow) {
-            if (exceptionToThrow == null) throw new GenericStubProviderException(EXCEPTION_TO_THROW_EMPTY_MESSAGE);
+            if (exceptionToThrow == null) throw new GenericStubProviderException(EXCEPTION_NULL_ERROR_MESSAGE);
             return this.stubProvider.addStub(this.stubCondition, exceptionToThrow);
         }
     }
